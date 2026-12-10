@@ -1,3 +1,5 @@
+> Update (10 December 2026): Sales CRM has moved to the separate Sales-portal repository and folder. Run it on port 3100; set SALES_PORTAL_URL on this server for a hosted destination. Sales uses its own login session. The older combined-platform description below is historical.
+
 # TalentFlow & OrbitSales CRM — Unified Enterprise Omnichannel Platform
 
 A unified, real-time platform integrating both **Recruiter CRM (TalentFlow)** and **Sales CRM (OrbitSales)** into a single, high-performance engine with 100% data and call isolation.
