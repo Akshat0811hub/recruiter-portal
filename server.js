@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const url = require('url');
 const os = require('os');
-const salesBackend = require('./sales-backend');
+
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_VERCEL = !!process.env.VERCEL;
@@ -1835,25 +1835,10 @@ async function appHandler(req, res) {
     return;
   }
 
-  // --- SALES PORTAL DISPATCHER (100% Isolated Sales CRM) ---
-  const isSalesRoute = (
-    pathname === '/sales' ||
-    pathname.startsWith('/sales/') ||
-    pathname.startsWith('/api/sales/') ||
-    pathname === '/api/sales' ||
-    pathname.startsWith('/api/recordings/') ||
-    pathname === '/api/calls/recording' ||
-    pathname === '/download/android' ||
-    pathname === '/download/apk' ||
-    pathname === '/app' ||
-    pathname === '/download/sales-extension' ||
-    req.headers['x-portal'] === 'sales' ||
-    req.headers['x-user-role'] === 'sales' ||
-    (req.headers.referer && req.headers.referer.includes('/sales'))
-  );
-
-  if (isSalesRoute) {
-    salesBackend.handleSalesRequest(req, res);
+  // The Sales workspace now runs as its own application.
+  if (pathname === '/sales' || pathname.startsWith('/sales/')) {
+    res.writeHead(302, { Location: process.env.SALES_PORTAL_URL || 'http://localhost:3100' });
+    res.end();
     return;
   }
 
@@ -1894,20 +1879,17 @@ async function appHandler(req, res) {
       res.end(JSON.stringify({
         status: 'ok',
         app: 'Recruiter-CRM',
-        salesApp: 'Sales-CRM',
-        portals: ['recruiter', 'sales'],
+        portals: ['recruiter'],
         hostname: host,
         ip,
         port: PORT,
         serverTime: nowLocal(),
         todayKey: todayKey(),
         webhookUrl: `http://${ip}:${PORT}/api/webhook`,
-        salesWebhookUrl: `http://${ip}:${PORT}/api/sales/webhook`,
         hostnameWebhookUrl: `http://${host}:${PORT}/api/webhook`,
         callWebhookUrl: `http://${ip}:${PORT}/api/calls/log`,
         liveCallLanUrl: `http://${ip}:${PORT}/api/calls/live`,
-        cloudCallUrl: `https://ntfy.sh/${CLOUD_CALL_TOPIC}`,
-        salesCloudCallUrl: `https://ntfy.sh/${salesBackend.CLOUD_CALL_TOPIC}`
+        cloudCallUrl: `https://ntfy.sh/${CLOUD_CALL_TOPIC}`
       }));
       return;
     }
@@ -1977,24 +1959,6 @@ async function appHandler(req, res) {
         return;
       }
 
-      // If not matching a recruiter user, check if this is a sales team member attempting to login here
-      try {
-        const salesUsers = salesBackend.getUsers();
-        const salesMember = salesUsers.find(u => {
-          if (u.role === 'admin') return false;
-          if (u.username.toLowerCase() === username.toLowerCase()) return true;
-          if ((u.email || '').toLowerCase() === username.toLowerCase()) return true;
-          return false;
-        });
-        if (salesMember) {
-          res.writeHead(403, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
-            status: 'error',
-            message: 'Access Denied: You are registered in the Sales team (' + salesMember.name + '). Please login at the Sales Portal (/sales).'
-          }));
-          return;
-        }
-      } catch (_) {}
 
       res.writeHead(401, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: 'error', message: 'Invalid credentials.' }));
@@ -2526,9 +2490,6 @@ if (require.main === module) {
     broadcastCurrentIp();
     setInterval(broadcastCurrentIp, 1000 * 60 * 5);
 
-    // Initialize Isolated Sales Backend
-    salesBackend.initSalesBackend({ server, port: PORT });
-    console.log('💼 Sales CRM Workspace: http://localhost:' + PORT + '/sales');
   });
 }
 

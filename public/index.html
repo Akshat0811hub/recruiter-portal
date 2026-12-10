@@ -2919,19 +2919,8 @@
     });
 
 
-  function syncAdminSessionToSales(e) {
-    if (currentUser && currentUser.role === 'admin') {
-      const salesUser = {
-        id: 'USR-001',
-        username: 'admin',
-        name: 'Super Admin',
-        role: 'admin',
-        email: 'admin@orbitouch-hr.com'
-      };
-      sessionStorage.setItem('crm_user', JSON.stringify(salesUser));
-      localStorage.setItem('crm_user', JSON.stringify(salesUser));
-      localStorage.setItem('orbitUser', JSON.stringify(salesUser));
-    }
+  function syncAdminSessionToSales() {
+    // The separate Sales workspace authenticates with its own server session.
   }
 
   function updateAdminSwitchers() {
